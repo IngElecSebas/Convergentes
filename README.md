@@ -136,6 +136,81 @@ Todos los servicios están configurados con `restart: always`, lo que significa 
 
 La aplicación utiliza Docker Compose versión 3.9 [19](#0-18)  y está configurada para desarrollo, como se evidencia por el comando de desarrollo del frontend que incluye el flag `--host` para permitir conexiones externas al contenedor.
 
+## Configuración Adicional Requerida
+
+### Modificación del Archivo axios.js
+
+**IMPORTANTE**: Antes de levantar la aplicación, es necesario configurar la URL de la API en el frontend. <cite/>
+
+#### Ubicación del Archivo
+El archivo `axios.js` se encuentra en la carpeta del frontend (`./FAPPSC/`) y contiene la configuración de la URL base para las peticiones HTTP. <cite/>
+
+#### Pasos para la Configuración
+
+1. **Navegar al directorio del frontend**:
+```bash
+cd FAPPSC
+```
+
+2. **Localizar y editar el archivo axios.js**:
+```bash
+# Buscar el archivo axios.js (puede estar en src/ o en la raíz del frontend)
+find . -name "axios.js" -type f
+```
+
+3. **Modificar la URL de la API**:
+Abrir el archivo `axios.js` y cambiar la URL base de la API:
+
+```javascript
+// Cambiar de una URL local como:
+// baseURL: 'http://localhost:3000'
+// o
+// baseURL: 'http://127.0.0.1:3000'
+
+// A la URL del contenedor Docker:
+baseURL: 'http://localhost:3000'
+```
+
+#### Configuraciones Comunes
+
+**Para desarrollo local con Docker**:
+```javascript
+const axiosInstance = axios.create({
+  baseURL: 'http://localhost:3000',
+  timeout: 10000,
+});
+```
+
+**Para producción** (si se despliega en un servidor):
+```javascript
+const axiosInstance = axios.create({
+  baseURL: 'http://[IP_DEL_SERVIDOR]:3000',
+  timeout: 10000,
+});
+```
+
+#### ¿Por qué es Necesario?
+
+El frontend necesita saber dónde encontrar la API del backend. [1](#1-0)  Cuando los servicios se ejecutan en contenedores Docker, el frontend debe apuntar a `localhost:3000` para comunicarse con el backend que está expuesto en ese puerto.
+
+### Verificación de la Configuración
+
+Después de modificar el archivo `axios.js`:
+
+1. **Reconstruir el contenedor del frontend**:
+```bash
+docker-compose build frontend
+docker-compose up -d frontend
+```
+
+2. **Verificar la conectividad**:
+   - Abrir el navegador en `http://localhost:5173`
+   - Verificar en las herramientas de desarrollador (F12) que las peticiones HTTP se dirijan a `http://localhost:3000`
+
+## Notes
+
+Esta configuración es crítica porque sin ella, el frontend no podrá comunicarse correctamente con la API del backend, resultando en errores de conectividad. La URL debe coincidir exactamente con el puerto expuesto del servicio backend en el `docker-compose.yml`.
+
 ### Citations
 
 **File:** docker-compose.yml (L1-43)
